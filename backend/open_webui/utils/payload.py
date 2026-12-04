@@ -459,6 +459,19 @@ def convert_chat_completions_payload_to_ollama(openai_payload: dict) -> dict:
         ollama_options['num_predict'] = openai_payload['max_tokens']
         ollama_payload['options'] = ollama_options
 
+    # OpenAI clients send the newer name; it wins over max_tokens like it does upstream.
+    if openai_payload.get('max_completion_tokens') is not None:
+        ollama_options = ollama_payload.get('options', {})
+        ollama_options['num_predict'] = openai_payload['max_completion_tokens']
+        ollama_payload['options'] = ollama_options
+
+    # Sampling parameters an OpenAI client sends at the top level are Ollama options.
+    for key in ('temperature', 'top_p', 'seed', 'frequency_penalty', 'presence_penalty'):
+        if openai_payload.get(key) is not None:
+            ollama_options = ollama_payload.get('options', {})
+            ollama_options[key] = openai_payload[key]
+            ollama_payload['options'] = ollama_options
+
     if 'metadata' in openai_payload:
         ollama_payload['metadata'] = openai_payload['metadata']
 
