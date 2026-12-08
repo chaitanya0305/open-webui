@@ -548,7 +548,9 @@ class Oracle23aiClient(VectorDBBase):
                             # 🔧 FIXED: Parse JSON metadata properly
                             metadata_str = row[2].read() if isinstance(row[2], oracledb.LOB) else row[2]
                             metadatas[qid].append(self._json_to_metadata(metadata_str))
-                            distances[qid].append(float(row[3]))
+                            # Oracle returns cosine distance, 0 (best) -> 2 (worst). Callers expect a
+                            # higher-is-better score in [0, 1], like the other backends.
+                            distances[qid].append((2.0 - float(row[3])) / 2.0)
 
             log.debug('Search completed. Found %s total results.', sum(len(ids[i]) for i in range(num_queries)))
 

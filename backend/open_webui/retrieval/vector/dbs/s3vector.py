@@ -369,7 +369,9 @@ class S3VectorClient(VectorDBBase):
                     query_ids.append(vector_id)
                     query_documents.append(document_text)
                     query_metadatas.append(vector_metadata)
-                    query_distances.append(vector_distance)
+                    # S3 Vectors returns cosine distance, 0 (best) -> 2 (worst). Callers expect a
+                    # higher-is-better score in [0, 1], like the other backends.
+                    query_distances.append((2.0 - float(vector_distance)) / 2.0)
 
                 # Add this query's results to the overall results
                 all_ids.append(query_ids)
