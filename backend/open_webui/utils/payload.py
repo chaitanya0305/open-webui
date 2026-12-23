@@ -482,10 +482,12 @@ def convert_chat_completions_payload_to_ollama(openai_payload: dict) -> dict:
 
         ollama_payload['options'] = ollama_options
 
-    # If there is the "stop" parameter in the openai_payload, remap it to the ollama_payload.options
-    if 'stop' in openai_payload:
+    # If there is the "stop" parameter in the openai_payload, remap it to the ollama_payload.options.
+    # OpenAI accepts a single string, but Ollama rejects any stop option that is not an array.
+    if openai_payload.get('stop') is not None:
+        stop = openai_payload['stop']
         ollama_options = ollama_payload.get('options', {})
-        ollama_options['stop'] = openai_payload.get('stop')
+        ollama_options['stop'] = [stop] if isinstance(stop, str) else stop
         ollama_payload['options'] = ollama_options
 
     if 'max_tokens' in openai_payload:
@@ -512,10 +514,14 @@ def convert_chat_completions_payload_to_ollama(openai_payload: dict) -> dict:
         response_format = openai_payload['response_format']
         format_type = response_format.get('type', None)
 
-        schema = response_format.get(format_type, None)
-        if schema:
-            format = schema.get('schema', None)
-            ollama_payload['format'] = format
+        if format_type == 'json_object':
+            # JSON mode has no schema; Ollama's equivalent is format="json".
+            ollama_payload['format'] = 'json'
+        else:
+            schema = response_format.get(format_type, None)
+            if schema:
+                format = schema.get('schema', None)
+                ollama_payload['format'] = format
 
     return ollama_payload
 
