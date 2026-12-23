@@ -196,7 +196,8 @@ class ElasticsearchClient(VectorDBBase):
                 'script_score': {
                     'query': {'bool': {'filter': filters}},
                     'script': {
-                        'source': "cosineSimilarity(params.vector, 'vector') + 1.0",
+                        # script_score must not be negative: map cosine [-1, 1] to [0, 1] like the other backends
+                        'source': "(cosineSimilarity(params.vector, 'vector') + 1.0) / 2.0",
                         'params': {'vector': vectors[0]},  # Assuming single query vector
                     },
                 }
